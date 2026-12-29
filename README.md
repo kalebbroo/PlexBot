@@ -71,7 +71,7 @@ Extensions add music sources and slash commands without changing PlexBot's core.
    git clone https://github.com/kalebbroo/PlexBot-YouTube-MusicProvider.git Extensions/PlexBot-YouTube-MusicProvider
    ```
 
-2. If installing offline, put [`youtube-plugin-2.0.0-rc.1.jar`](https://maven.lavalink.dev/releases/dev/lavalink/youtube/youtube-plugin/2.0.0-rc.1/youtube-plugin-2.0.0-rc.1.jar) in `Install/Docker/plugins/` before generating the config. The installers fetch it automatically when online.
+2. To pre-stage the plugin, put [`youtube-plugin-2.0.0-rc.1.jar`](https://maven.lavalink.dev/releases/dev/lavalink/youtube/youtube-plugin/2.0.0-rc.1/youtube-plugin-2.0.0-rc.1.jar) in `Install/Docker/plugins/` before generating the config. The installers fetch it automatically when online.
 3. Before you run the script, edit `config.fds` (copy `RenameMe.config.fds` to it first if you don't have one) and remove the `enabled` line from the `youtube` section, or comment it out. The scripts then leave your clone alone. With `enabled: false`, which is what the template ships with, they rename the folder to `.disabled`.
 4. Run the start script as above. It regenerates the Lavalink config.
 
