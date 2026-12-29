@@ -81,15 +81,20 @@ Set `visualPlayer.progressBar.size` to `small` in `config.fds` for a narrower ba
 
 ### YouTube playback failures
 
-Search can succeed even when the stream fails. Find the bot's `Playback failed` warning at the time of the skip. Compare each client's result with the matching `Client [...] failed` lines in `docker logs --since 10m LavaLink`. Share only redacted failure lines. Remove URLs, device codes and tokens.
+A search result, `Track Added` notice or successful token refresh does not establish that a stream played. Check that the timer advances and look for a later `Playback failed` warning. Match the video ID and time to `Client [...] failed` lines in `docker logs --since 10m LavaLink`. Share only redacted failure lines. Remove URLs, device codes and tokens.
 
 | Result | What to check |
 |---|---|
-| Age restriction, sign-in or bot check | Verify the account is eligible and follow [Android VR sign-in](../Setup/Docker-Guide.md#android-vr-sign-in). A TV token cannot authenticate VR. |
+| Sign-in or age verification required | Check the active account on YouTube itself. Compare the exact video in the browser and the bot. They can receive different decisions. Follow [Android VR sign-in](../Setup/Docker-Guide.md#android-vr-sign-in) for the same eligible account. TV and VR tokens are separate. |
+| Bot check | Test a public video from the same Lavalink node. A bot check alone does not establish an age restriction. |
 | HTTP 403 | YouTube refused the stream. Compare another public video on the same node. Moving a client that already returned 403 earlier in the list cannot guarantee success. |
-| Signature extraction failed | WEB failed to interpret the player script. Review upstream's [remote cipher configuration](https://github.com/lavalink-devs/youtube-source/tree/2.0.0-rc.1#using-a-remote-cipher-server) for a server you operate. |
+| Signature extraction failed | TV or WEB may fail to interpret the player script even after a successful sign-in. Check for `Must find sig function`. Review upstream's [remote cipher configuration](https://github.com/lavalink-devs/youtube-source/tree/2.0.0-rc.1#using-a-remote-cipher-server) for a server you operate. |
 | HTTP 429 | Reduce request volume and wait for the rate limit to clear. |
-| Video unavailable | Check the video's availability for the account and region. A failure on one client can still allow the next client to play it. |
+| Video unavailable | Check availability for the account and region. Another client may still play the video. |
+
+**Version 2.0.0-rc.1** can warn about a missing OAuth token when a token is configured. [Upstream corrected the warning](https://github.com/lavalink-devs/youtube-source/commit/09382991c536f434a3d499758e7a381666da60a3). Check the token load, refresh outcome and actual playback errors before replacing credentials.
+
+**Comparing clients** — Use the same direct video link for each test. In the provider's `lavalink.plugin.yml`, under `pluginConfig.youtube`, use `clients: [ANDROID_VR]` for VR alone. For TV playback, use `clients: [ANDROID_VR, TV]` with `clientOptions: {ANDROID_VR: {playback: false}}` so VR handles metadata only. Temporarily remove any `PLUGINS_YOUTUBE_CLIENTS` override. Recreate the stack after each change and restore your original settings when finished.
 
 If Lavalink reports a stale config file handle, recreate the stack with the installer to refresh the bind mount.
 
