@@ -74,6 +74,22 @@ for ext_dir in "$EXTENSIONS_DIR"/*/; do
     FRAGMENT_COUNT=$((FRAGMENT_COUNT + 1))
 done
 
+# Upgrade the legacy provider fragment without modifying an installed extension.
+export LEGACY_YOUTUBE_PLUGIN="dev.lavalink.youtube:youtube-plugin:1.18.2"
+legacy_count=$(yq '[.lavalink.plugins[] | select(.dependency == strenv(LEGACY_YOUTUBE_PLUGIN))] | length' "$OUTPUT_FILE")
+if [ "$legacy_count" -gt 0 ]; then
+    yq -i '
+        (.lavalink.plugins[] | select(.dependency == strenv(LEGACY_YOUTUBE_PLUGIN)).dependency) =
+            "dev.lavalink.youtube:youtube-plugin:2.0.0-rc.1" |
+        (.plugins.youtube.oauth | select(.enabled == true and (.refreshToken // "") != "" and .tv == null)) |=
+            (.tv = [.refreshToken]) |
+        (.plugins.youtube.oauth | select(.enabled == true and (.refreshToken // "") == "" and
+            .initialize == null and .tv == null and .vr == null)) |= (.initialize = "TV") |
+        del(.plugins.youtube.oauth.enabled, .plugins.youtube.oauth.refreshToken) |
+        del(.plugins.youtube.oauth | select(length == 0))
+    ' "$OUTPUT_FILE"
+fi
+
 # Deduplicate plugin dependencies (same plugin used by multiple extensions)
 if [ "$FRAGMENT_COUNT" -gt 0 ]; then
     yq -i '.lavalink.plugins |= unique_by(.dependency)' "$OUTPUT_FILE"

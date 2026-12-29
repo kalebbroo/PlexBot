@@ -49,7 +49,6 @@ fi
 "$SCRIPT_DIR/sync-extensions.sh" clone
 
 # Generate Lavalink config from base template + extension plugin fragments.
-# Uses the same mikefarah/yq Docker image that docker-compose uses for the init container.
 # This always regenerates so adding/removing extensions is picked up on re-install.
 echo "Generating Lavalink configuration from base template + extension fragments..."
 docker run --rm --entrypoint sh \
@@ -57,7 +56,7 @@ docker run --rm --entrypoint sh \
     -v "$DOCKER_DIR/lavalink.base.yml:/config/base.yml:ro" \
     -v "$DOCKER_DIR/generate-lavalink-config.sh:/config/generate.sh:ro" \
     -v "$DOCKER_DIR:/output" \
-    mikefarah/yq:latest /config/generate.sh /extensions /output /config/base.yml
+    mikefarah/yq:4.55.1 /config/generate.sh /extensions /output /config/base.yml
 
 # Download any Lavalink plugin the config declares that is missing, before Lavalink starts
 "$SCRIPT_DIR/sync-extensions.sh" plugins
@@ -82,11 +81,14 @@ echo ""
 
 cd "$DOCKER_DIR"
 
+# Refresh the .NET base image before stopping the running stack.
+$COMPOSE --env-file "$ROOT_DIR/.env" -p plexbot build --pull plexbot
+
 # Stop existing containers gracefully (preserve volumes/data)
 $COMPOSE --env-file "$ROOT_DIR/.env" -p plexbot down --remove-orphans 2>/dev/null || true
 
-# Build and start containers
-$COMPOSE --env-file "$ROOT_DIR/.env" -p plexbot up -d --build
+# Start containers
+$COMPOSE --env-file "$ROOT_DIR/.env" -p plexbot up -d
 
 echo ""
 echo "PlexBot installation completed successfully!"

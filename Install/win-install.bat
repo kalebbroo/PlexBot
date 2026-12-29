@@ -88,7 +88,7 @@ call :clone_extensions
 REM Generate Lavalink config from base template + extension plugin fragments.
 REM Uses mikefarah/yq Docker image. Output is mounted directly into the Lavalink container.
 echo Generating Lavalink configuration from base template + extension fragments...
-docker run --rm --entrypoint sh -v "%ROOT_DIR%\Extensions:/extensions:ro" -v "%DOCKER_DIR%\lavalink.base.yml:/config/base.yml:ro" -v "%DOCKER_DIR%\generate-lavalink-config.sh:/config/generate.sh:ro" -v "%DOCKER_DIR%:/output" mikefarah/yq:latest /config/generate.sh /extensions /output /config/base.yml
+docker run --rm --entrypoint sh -v "%ROOT_DIR%\Extensions:/extensions:ro" -v "%DOCKER_DIR%\lavalink.base.yml:/config/base.yml:ro" -v "%DOCKER_DIR%\generate-lavalink-config.sh:/config/generate.sh:ro" -v "%DOCKER_DIR%:/output" mikefarah/yq:4.55.1 /config/generate.sh /extensions /output /config/base.yml
 if %ERRORLEVEL% NEQ 0 (
     echo Could not generate the Lavalink configuration. Read the messages above, then run this script again.
     pause
@@ -113,11 +113,19 @@ echo.
 
 cd "%DOCKER_DIR%"
 
+REM Refresh the .NET base image before stopping the running stack.
+%COMPOSE% --env-file "%ROOT_DIR%\.env" -p plexbot build --pull plexbot
+if errorlevel 1 (
+    echo Docker could not build PlexBot. Read the messages above.
+    pause
+    exit /b 1
+)
+
 REM Stop existing containers gracefully (preserve volumes/data)
 %COMPOSE% --env-file "%ROOT_DIR%\.env" -p plexbot down --remove-orphans 2>nul
 
-REM Build and start containers
-%COMPOSE% --env-file "%ROOT_DIR%\.env" -p plexbot up -d --build
+REM Start containers
+%COMPOSE% --env-file "%ROOT_DIR%\.env" -p plexbot up -d
 if %ERRORLEVEL% NEQ 0 (
     echo.
     echo Docker could not start PlexBot. Read the messages above. For Lavalink details run:
@@ -186,7 +194,7 @@ exit /b 0
 
 :apply_switch
 set "switchValue="
-if exist "%CONFIG_FILE%" for /f "usebackq delims=" %%S in (`docker run --rm -v "%CONFIG_FILE%:/config.fds:ro" mikefarah/yq:latest ".%cloneKey%" /config.fds 2^>nul`) do set "switchValue=%%S"
+if exist "%CONFIG_FILE%" for /f "usebackq delims=" %%S in (`docker run --rm -v "%CONFIG_FILE%:/config.fds:ro" mikefarah/yq:4.55.1 ".%cloneKey%" /config.fds 2^>nul`) do set "switchValue=%%S"
 if "%switchValue%"=="true" goto switch_on
 if "%switchValue%"=="false" goto switch_off
 echo [extensions] %cloneName%: %cloneKey% is not set or unreadable in config.fds

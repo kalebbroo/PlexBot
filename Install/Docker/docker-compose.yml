@@ -33,7 +33,7 @@ services:
   # script or startup.sh, then mounted directly — no init container needed.
   lavalink:
     container_name: LavaLink
-    image: ghcr.io/lavalink-devs/lavalink:4
+    image: ghcr.io/lavalink-devs/lavalink:4.3.0
     restart: unless-stopped
     env_file:
       - ../../.env
