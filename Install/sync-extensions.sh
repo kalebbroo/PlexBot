@@ -24,7 +24,7 @@ read_switch() {
         return 0
     fi
     # </dev/null: this runs inside the manifest loop, and docker must not read the rest of the manifest
-    value="$(docker run --rm -v "$CONFIG_FILE:/config.fds:ro" mikefarah/yq:latest ".$key" /config.fds 2>/dev/null </dev/null)" || value=""
+    value="$(docker run --rm -v "$CONFIG_FILE:/config.fds:ro" mikefarah/yq:4.55.1 ".$key" /config.fds 2>/dev/null </dev/null)" || value=""
     case "$value" in
         true|false) echo "$value" ;;
         *) echo null ;;

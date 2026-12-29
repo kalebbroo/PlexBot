@@ -69,14 +69,15 @@ docker run --rm --entrypoint sh \
     -v "$DOCKER_DIR/lavalink.base.yml:/config/base.yml:ro" \
     -v "$DOCKER_DIR/generate-lavalink-config.sh:/config/generate.sh:ro" \
     -v "$DOCKER_DIR:/output" \
-    mikefarah/yq:latest /config/generate.sh /extensions /output /config/base.yml
+    mikefarah/yq:4.55.1 /config/generate.sh /extensions /output /config/base.yml
 
 # Download any Lavalink plugin the config declares that is missing, before Lavalink starts
 "$SCRIPT_DIR/sync-extensions.sh" plugins
 
 if [ "${1:-}" = "--build" ]; then
     echo "Starting PlexBot stack (rebuilding bot image)..."
-    compose up -d --build --force-recreate
+    compose build --pull plexbot
+    compose up -d --force-recreate
 else
     echo "Starting PlexBot stack..."
     compose up -d

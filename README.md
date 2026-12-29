@@ -48,7 +48,7 @@ Extensions add music sources and slash commands without changing PlexBot's core.
 
 **Official extensions**
 
-- **[YouTube Music Provider](https://github.com/kalebbroo/PlexBot-YouTube-MusicProvider)** adds YouTube to `/search` and plays YouTube links through Lavalink's YouTube plugin, which the extension configures itself. It needs Lavalink 4, which the Docker stack already runs. Its optional sign-in (OAuth) is off by default; read [its OAuth notes](https://github.com/kalebbroo/PlexBot-YouTube-MusicProvider#set-up-oauth-step-by-step) before you turn it on.
+- **[YouTube Music Provider](https://github.com/kalebbroo/PlexBot-YouTube-MusicProvider)** adds YouTube to `/search` and plays YouTube links through Lavalink. The Docker installers upgrade the provider's 1.18.2 plugin pin to [YouTube source 2.0.0-rc.1](https://github.com/lavalink-devs/youtube-source/releases/tag/2.0.0-rc.1) when generating the config. This release candidate adds SABR support and changes the optional [OAuth configuration](./Docs/Setup/Docker-Guide.md#youtube-plugin-upgrade).
 
 **To install YouTube (recommended):**
 
@@ -71,7 +71,7 @@ Extensions add music sources and slash commands without changing PlexBot's core.
    git clone https://github.com/kalebbroo/PlexBot-YouTube-MusicProvider.git Extensions/PlexBot-YouTube-MusicProvider
    ```
 
-2. Put [`youtube-plugin-1.18.2.jar`](https://maven.lavalink.dev/releases/dev/lavalink/youtube/youtube-plugin/1.18.2/youtube-plugin-1.18.2.jar) in `Install/Docker/plugins/`. The version is the one the extension's `lavalink.plugin.yml` pins.
+2. To pre-stage the plugin, put [`youtube-plugin-2.0.0-rc.1.jar`](https://maven.lavalink.dev/releases/dev/lavalink/youtube/youtube-plugin/2.0.0-rc.1/youtube-plugin-2.0.0-rc.1.jar) in `Install/Docker/plugins/` before generating the config. The installers fetch it automatically when online.
 3. Before you run the script, edit `config.fds` (copy `RenameMe.config.fds` to it first if you don't have one) and remove the `enabled` line from the `youtube` section, or comment it out. The scripts then leave your clone alone. With `enabled: false`, which is what the template ships with, they rename the folder to `.disabled`.
 4. Run the start script as above. It regenerates the Lavalink config.
 
@@ -351,7 +351,7 @@ PlexBot doesn't touch the audio stream, so these settings are for Lavalink.
 
 - **Garbage collection.** Set `_JAVA_OPTIONS` in `.env` to use ZGC, which keeps pauses under 1 ms:
   ```env
-  _JAVA_OPTIONS=-XX:+UseZGC -XX:+ZGenerational -Xms256m -Xmx512m
+  _JAVA_OPTIONS=-XX:+UseZGC -Xms256m -Xmx512m
   ```
   This uses 10–20% more memory and needs Java 21 or later (the Lavalink 4 image has it).
 - **CPU pinning.** Uncomment `cpuset` and `cpu_shares` in [`Install/Docker/docker-compose.yml`](./Install/Docker/docker-compose.yml) to give Lavalink dedicated cores.

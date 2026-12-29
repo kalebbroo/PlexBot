@@ -2,7 +2,7 @@
 
 ## Overview
 
-PlexBot runs as two Docker containers — the bot itself (.NET 9) and Lavalink (Java audio server). The install scripts handle everything, but this guide covers the Docker setup in detail for customization and troubleshooting.
+PlexBot runs in two Docker containers. The bot uses .NET 10 and Lavalink runs the Java audio server.
 
 ## Prerequisites
 
@@ -15,9 +15,10 @@ PlexBot runs as two Docker containers — the bot itself (.NET 9) and Lavalink (
 ```
 PlexBot/
 ├── Install/Docker/
-│   ├── dockerfile              # Multi-stage .NET 9 build
+│   ├── dockerfile              # Multi-stage .NET 10 build
 │   ├── docker-compose.yml      # Orchestrates PlexBot + Lavalink
-│   ├── lavalink.application.yml  # Lavalink server config
+│   ├── lavalink.base.yml       # Base Lavalink settings
+│   ├── lavalink.application.yml  # Generated Lavalink settings
 │   ├── startup.sh              # Container entrypoint
 │   └── plugins/                # Lavalink plugins (added by extensions)
 ├── .env                        # Secrets (tokens, passwords)
@@ -32,7 +33,7 @@ PlexBot/
 
 - **Image**: Built from `Install/Docker/dockerfile`
 - **Container name**: `PlexBot`
-- **Depends on**: Lavalink (starts after Lavalink is ready)
+- **Depends on**: Lavalink (Compose starts the Lavalink container first)
 - **Volumes**:
   - `../../` → `/source` (project root for live source access)
   - `../../data` → `/app/data` (persistent data)
@@ -44,7 +45,7 @@ PlexBot/
 
 ### Lavalink Service
 
-- **Image**: `ghcr.io/lavalink-devs/lavalink:4`
+- **Image**: `ghcr.io/lavalink-devs/lavalink:4.3.0` (Ubuntu, Java 17)
 - **Container name**: `LavaLink`
 - **Ports**: `2333:2333` (configurable via `LAVALINK_SERVER_PORT` in `.env`)
 - **Volumes**:
@@ -55,11 +56,11 @@ PlexBot/
 
 ## Dockerfile
 
-The build uses a multi-stage .NET 9 SDK image:
+The build uses a multi-stage .NET 10 SDK image. The installers pull the current SDK image before rebuilding. The build also copies yq 4.55.1 from its multi-platform image, matching the installers' config generator.
 
 **Build stage**: Restores and publishes the .NET project
 ```dockerfile
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
 COPY . .
 RUN dotnet restore PlexBot.csproj
@@ -106,15 +107,20 @@ docker stats         # Resource usage
 
 ## Updating
 
-Pull the latest code and rebuild:
+Pull the latest code, then regenerate the Lavalink configuration and rebuild:
 
 ```bash
 git pull
-docker-compose down
-docker-compose up -d --build
+Install/start.sh --build
 ```
 
-Or just run the install script again — it handles this automatically.
+On Windows, rerun `Install\win-install.bat`. Both commands download the plugin version listed in the generated config.
+
+### YouTube plugin upgrade
+
+When the optional YouTube extension is enabled, the config generator upgrades its legacy 1.18.2 dependency to [2.0.0-rc.1](https://github.com/lavalink-devs/youtube-source/releases/tag/2.0.0-rc.1). OAuth stays off by default. The generator carries a legacy enabled refresh token into `plugins.youtube.oauth.tv` as a list and carries legacy enabled sign-in without a token into `plugins.youtube.oauth.initialize: TV`.
+
+If you manage your own Lavalink 2.0.0-rc.1 plugin config, set `oauth.tv` or `oauth.vr` to a list of refresh tokens for the corresponding client. To start device sign-in, set `oauth.initialize` to `TV` or `VR`. After sign-in, store the refresh token in the corresponding list, remove `initialize`, and restart Lavalink. Keep tokens out of Git. See the [YouTube plugin configuration](https://github.com/lavalink-devs/youtube-source/tree/2.0.0-rc.1#using-oauth-tokens).
 
 ## Performance Tuning
 
@@ -124,7 +130,7 @@ Two optional settings in `docker-compose.yml` help with audio stuttering:
 
 Uncomment `_JAVA_OPTIONS` in `.env` to switch Lavalink's JVM to ZGC:
 ```env
-_JAVA_OPTIONS=-XX:+UseZGC -XX:+ZGenerational -Xms256m -Xmx512m
+_JAVA_OPTIONS=-XX:+UseZGC -Xms256m -Xmx512m
 ```
 
 ### CPU Pinning

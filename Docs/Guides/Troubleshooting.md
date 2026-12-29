@@ -45,7 +45,7 @@ Lavalink must send an audio frame to Discord every 20ms. Stuttering is caused by
 **Quick fixes:**
 1. Uncomment `_JAVA_OPTIONS` in `.env` to enable ZGC garbage collection:
    ```env
-   _JAVA_OPTIONS=-XX:+UseZGC -XX:+ZGenerational -Xms256m -Xmx512m
+   _JAVA_OPTIONS=-XX:+UseZGC -Xms256m -Xmx512m
    ```
 2. Uncomment `cpuset` and `cpu_shares` in `docker-compose.yml` to pin CPU cores for Lavalink
 
