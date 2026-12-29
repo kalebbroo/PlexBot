@@ -14,7 +14,7 @@ set -e
 EXTENSIONS_DIR="${1:-.}"
 OUTPUT_DIR="${2:-.}"
 BASE_CONFIG="${3:-$OUTPUT_DIR/lavalink.base.yml}"
-OUTPUT_FILE="$OUTPUT_DIR/lavalink.application.yml"
+CONFIG_FILE="$OUTPUT_DIR/lavalink.application.yml"
 
 # Verify base config exists
 if [ ! -f "$BASE_CONFIG" ]; then
@@ -28,7 +28,10 @@ if ! command -v yq >/dev/null 2>&1; then
     exit 1
 fi
 
-# Start from a clean copy of the base template
+# yq -i replaces the inode. Work privately so the running Lavalink bind mount stays valid.
+WORK_DIR=$(mktemp -d)
+trap 'rm -rf "$WORK_DIR"' EXIT
+OUTPUT_FILE="$WORK_DIR/lavalink.application.yml"
 cp "$BASE_CONFIG" "$OUTPUT_FILE"
 echo "[lavalink-config] Starting from base template: $BASE_CONFIG"
 
@@ -90,6 +93,17 @@ if [ "$legacy_count" -gt 0 ]; then
     ' "$OUTPUT_FILE"
 fi
 
+# Only replace the provider's shipped client order. Keep custom lists and signed-in TV playback.
+youtube_count=$(yq '[.lavalink.plugins[] | select(.dependency == "dev.lavalink.youtube:youtube-plugin:2.0.0-rc.1")] | length' "$OUTPUT_FILE")
+if [ "$youtube_count" -gt 0 ]; then
+    yq -i '
+        (.plugins.youtube | select(has("clients")) | select((.clients // [] | join(",")) == "TVHTML5_SIMPLY,MUSIC,ANDROID_VR,WEB,WEBEMBEDDED").clients) =
+            ["MUSIC", "ANDROID_VR", "WEB", "WEBEMBEDDED"] |
+        (.plugins.youtube | select(has("clients")) | select((.clients // [] | join(",")) == "TV,TVHTML5_SIMPLY,MUSIC,ANDROID_VR,WEB,WEBEMBEDDED").clients) =
+            ["MUSIC", "ANDROID_VR", "TV", "WEB", "WEBEMBEDDED"]
+    ' "$OUTPUT_FILE"
+fi
+
 # Deduplicate plugin dependencies (same plugin used by multiple extensions)
 if [ "$FRAGMENT_COUNT" -gt 0 ]; then
     yq -i '.lavalink.plugins |= unique_by(.dependency)' "$OUTPUT_FILE"
@@ -98,4 +112,7 @@ else
     echo "[lavalink-config] No extension fragments found — using base config"
 fi
 
-echo "[lavalink-config] Generated: $OUTPUT_FILE"
+if ! cmp -s "$OUTPUT_FILE" "$CONFIG_FILE"; then
+    cat "$OUTPUT_FILE" > "$CONFIG_FILE"
+fi
+echo "[lavalink-config] Generated: $CONFIG_FILE"

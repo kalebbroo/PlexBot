@@ -118,9 +118,26 @@ On Windows, rerun `Install\win-install.bat`. Both commands download the plugin v
 
 ### YouTube plugin upgrade
 
-When the optional YouTube extension is enabled, the config generator upgrades its legacy 1.18.2 dependency to [2.0.0-rc.1](https://github.com/lavalink-devs/youtube-source/releases/tag/2.0.0-rc.1). OAuth stays off by default. The generator carries a legacy enabled refresh token into `plugins.youtube.oauth.tv` as a list and carries legacy enabled sign-in without a token into `plugins.youtube.oauth.initialize: TV`.
+PlexBot uses [youtube-source 2.0.0-rc.1](https://github.com/lavalink-devs/youtube-source/tree/2.0.0-rc.1#available-clients). The installer migrates the provider's 1.18.2 pin and its original client order. MUSIC handles music searches. ANDROID_VR tries playback first, followed by WEB and WEBEMBEDDED. A legacy TV-first setup keeps TV after ANDROID_VR. Other custom client lists take precedence.
 
-If you manage your own Lavalink 2.0.0-rc.1 plugin config, set `oauth.tv` or `oauth.vr` to a list of refresh tokens for the corresponding client. To start device sign-in, set `oauth.initialize` to `TV` or `VR`. After sign-in, store the refresh token in the corresponding list, remove `initialize`, and restart Lavalink. Keep tokens out of Git. See the [YouTube plugin configuration](https://github.com/lavalink-devs/youtube-source/tree/2.0.0-rc.1#using-oauth-tokens).
+For existing installs, update the extension separately to get its latest notices and plugin version logging. If you edited its fragment, save your custom settings privately and reconcile them before pulling.
+
+```bash
+git -C Extensions/PlexBot-YouTube-MusicProvider pull --ff-only
+```
+
+### Android VR sign-in
+
+OAuth is optional. Use an eligible dedicated account. [Upstream warns](https://github.com/lavalink-devs/youtube-source/tree/2.0.0-rc.1#using-oauth-tokens) that using OAuth can result in account restrictions. Sign-in cannot guarantee playback.
+
+1. Enable YouTube in `config.fds`. In the project root's `.env`, set `PLUGINS_YOUTUBE_OAUTH_INITIALIZE=VR`. Remove any legacy initialization setting from the provider fragment.
+2. Recreate the containers with `Install/start.sh --build` or `Install\win-install.bat`. View `docker logs -f LavaLink` privately and complete the device sign-in. The log can contain the device code and refresh token.
+3. Remove the initialization line. Set `PLUGINS_YOUTUBE_OAUTH_VR_0` in `.env` to the returned VR refresh token. Recreate the containers again so Docker reads the new environment. Keep tokens out of Git and support messages.
+4. Confirm the plugin version and client order in Lavalink's startup log. The runtime calls MUSIC and WEBEMBEDDED `WEB_REMIX` and `WEB_EMBEDDED_PLAYER`. Check a regular link and a restricted link the account can access.
+
+TV and VR use separate credentials. Legacy enabled tokens migrate to `oauth.tv`, and legacy enabled sign-in without a token initializes TV. To retain a TV account with the new fragment, add `TV` after `ANDROID_VR` and use `PLUGINS_YOUTUBE_OAUTH_TV_0`. For a remote server configure the corresponding `plugins.youtube.oauth.vr` or `tv` list on that server.
+
+See [YouTube playback failures](../Guides/Troubleshooting.md#youtube-playback-failures) for client-specific errors.
 
 ## Performance Tuning
 

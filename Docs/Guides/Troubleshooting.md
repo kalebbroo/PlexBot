@@ -79,6 +79,20 @@ Set `visualPlayer.progressBar.size` to `small` in `config.fds` for a narrower ba
 
 ## Track Loading Failures
 
+### YouTube playback failures
+
+Search can succeed even when the stream fails. Find the bot's `Playback failed` warning at the time of the skip. Compare each client's result with the matching `Client [...] failed` lines in `docker logs --since 10m LavaLink`. Share only redacted failure lines. Remove URLs, device codes and tokens.
+
+| Result | What to check |
+|---|---|
+| Age restriction, sign-in or bot check | Verify the account is eligible and follow [Android VR sign-in](../Setup/Docker-Guide.md#android-vr-sign-in). A TV token cannot authenticate VR. |
+| HTTP 403 | YouTube refused the stream. Compare another public video on the same node. Moving a client that already returned 403 earlier in the list cannot guarantee success. |
+| Signature extraction failed | WEB failed to interpret the player script. Review upstream's [remote cipher configuration](https://github.com/lavalink-devs/youtube-source/tree/2.0.0-rc.1#using-a-remote-cipher-server) for a server you operate. |
+| HTTP 429 | Reduce request volume and wait for the rate limit to clear. |
+| Video unavailable | Check the video's availability for the account and region. A failure on one client can still allow the next client to play it. |
+
+If Lavalink reports a stale config file handle, recreate the stack with the installer to refresh the bind mount.
+
 ### "Track Skipped" — Plex Didn't Return the File
 
 Plex can drop file requests under concurrent load. Lavalink logs these as `Could not read the file for detecting file type` or `Premature end of Content-Length delimited message body`.

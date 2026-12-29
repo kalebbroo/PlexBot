@@ -23,6 +23,7 @@ assert_config() {
 
 generate
 assert_config '((.lavalink.plugins | length) == 0) and (.lavalink.server.sources.youtube == false)'
+ln "$OUTPUT" "$WORK/mounted-config"
 
 cat > "$FRAGMENT" <<'EOF'
 plugin:
@@ -38,6 +39,7 @@ EOF
 
 generate
 assert_config '.lavalink.plugins[0].dependency == "dev.lavalink.youtube:youtube-plugin:2.0.0-rc.1"'
+cmp "$WORK/mounted-config" "$OUTPUT"
 assert_config '.plugins.youtube | (.clients[0] == "TV") and (has("oauth") | not)'
 
 yq -i '.pluginConfig.youtube.oauth.enabled = true' "$FRAGMENT"
@@ -48,6 +50,20 @@ yq -i '.pluginConfig.youtube.oauth.refreshToken = "fixture-token"' "$FRAGMENT"
 generate
 assert_config '(.plugins.youtube.oauth.tv[0] == "fixture-token") and (.plugins.youtube.oauth.initialize == null)'
 assert_config '.plugins.youtube.oauth | (has("enabled") or has("refreshToken")) | not'
+
+yq -i '.pluginConfig.youtube.clients = ["TV", "TVHTML5_SIMPLY", "MUSIC", "ANDROID_VR", "WEB", "WEBEMBEDDED"]' "$FRAGMENT"
+generate
+assert_config '(.plugins.youtube.clients | join(",")) == "MUSIC,ANDROID_VR,TV,WEB,WEBEMBEDDED"'
+assert_config '.plugins.youtube.oauth.tv[0] == "fixture-token"'
+
+yq -i 'del(.pluginConfig.youtube.clients[0]) | .pluginConfig.youtube.oauth = {"vr": ["fixture-vr"]}' "$FRAGMENT"
+generate
+assert_config '(.plugins.youtube.clients | join(",")) == "MUSIC,ANDROID_VR,WEB,WEBEMBEDDED"'
+assert_config '.plugins.youtube.oauth.vr[0] == "fixture-vr"'
+
+yq -i 'del(.pluginConfig.youtube.clients)' "$FRAGMENT"
+generate
+assert_config '.plugins.youtube | has("clients") | not'
 
 yq -i '.plugin.dependency = "dev.lavalink.youtube:youtube-plugin:2.0.0-rc.2" |
     .pluginConfig.youtube.oauth = {"vr": ["fixture-token"]}' "$FRAGMENT"
