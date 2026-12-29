@@ -106,9 +106,16 @@ public sealed class CustomLavaLinkPlayer(IPlayerProperties<CustomLavaLinkPlayer,
     {
         await base.NotifyTrackExceptionAsync(track, exception, cancellationToken).ConfigureAwait(false);
         string where = track is CustomTrackQueueItem item ? PlexUrlHelper.Describe(item.SourceTrack) : track.Track?.Title ?? "Unknown Track";
-        Logs.Warning($"[guild {GuildId}] Playback failed: {where}: {exception.Severity}: {exception.Message} ({exception.Cause})");
+        bool isYouTube = track is CustomTrackQueueItem source &&
+            string.Equals(source.SourceTrack.SourceSystem, "youtube", StringComparison.OrdinalIgnoreCase);
+        string details = isYouTube
+            ? YouTubePlaybackFailure.Describe(exception.Message, exception.Cause)
+            : $"{exception.Message} ({exception.Cause})";
+        Logs.Warning($"[guild {GuildId}] Playback failed: {where}: {exception.Severity}: {details}");
         if (track is CustomTrackQueueItem failed)
-            NotifyProviderFailure(failed, exception.Message);
+            NotifyProviderFailure(failed, isYouTube
+                ? YouTubePlaybackFailure.NoticeInput(exception.Message, exception.Cause)
+                : exception.Message);
     }
 
     /// <summary>Posts the provider's explanation of a failed track in the player's channel, at most once per window per

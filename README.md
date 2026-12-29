@@ -48,7 +48,7 @@ Extensions add music sources and slash commands without changing PlexBot's core.
 
 **Official extensions**
 
-- **[YouTube Music Provider](https://github.com/kalebbroo/PlexBot-YouTube-MusicProvider)** adds YouTube to `/search` and plays YouTube links through Lavalink. The Docker installers upgrade the provider's 1.18.2 plugin pin to [YouTube source 2.0.0-rc.1](https://github.com/lavalink-devs/youtube-source/releases/tag/2.0.0-rc.1) when generating the config. This release candidate adds SABR support and changes the optional [OAuth configuration](./Docs/Setup/Docker-Guide.md#youtube-plugin-upgrade).
+- **[YouTube Music Provider](https://github.com/kalebbroo/PlexBot-YouTube-MusicProvider)** adds YouTube to `/search` and plays YouTube links through Lavalink. Android VR gets the first playback attempt, with web clients as fallbacks. The installers migrate older provider defaults to [YouTube source 2.0.0-rc.1](https://github.com/lavalink-devs/youtube-source/releases/tag/2.0.0-rc.1) when generating the config. This release candidate adds SABR support and changes the optional [OAuth configuration](./Docs/Setup/Docker-Guide.md#android-vr-sign-in).
 
 **To install YouTube (recommended):**
 

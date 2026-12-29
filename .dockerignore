@@ -1,4 +1,7 @@
 bin/
+.env
+config.fds
+Extensions/
 obj/
 .git/
 .vs/
