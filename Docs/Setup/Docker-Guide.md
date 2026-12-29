@@ -130,12 +130,23 @@ git -C Extensions/PlexBot-YouTube-MusicProvider pull --ff-only
 
 OAuth is optional. Use an eligible dedicated account. [Upstream warns](https://github.com/lavalink-devs/youtube-source/tree/2.0.0-rc.1#using-oauth-tokens) that using OAuth can result in account restrictions. Sign-in cannot guarantee playback.
 
-1. Enable YouTube in `config.fds`. In the project root's `.env`, set `PLUGINS_YOUTUBE_OAUTH_INITIALIZE=VR`. Remove any legacy initialization setting from the provider fragment.
-2. Recreate the containers with `Install/start.sh --build` or `Install\win-install.bat`. View `docker logs -f LavaLink` privately and complete the device sign-in. The log can contain the device code and refresh token.
-3. Remove the initialization line. Set `PLUGINS_YOUTUBE_OAUTH_VR_0` in `.env` to the returned VR refresh token. Recreate the containers again so Docker reads the new environment. Keep tokens out of Git and support messages.
-4. Confirm the plugin version and client order in Lavalink's startup log. The runtime calls MUSIC and WEBEMBEDDED `WEB_REMIX` and `WEB_EMBEDDED_PLAYER`. Check a regular link and a restricted link the account can access.
+1. Enable YouTube in `config.fds`. Open [YouTube](https://www.youtube.com/) in a browser and check the account under the profile picture. Google can show the development account in Gmail while YouTube still uses a different account. Use **Switch account** or **Add account** if needed. Check a public video and the problem video with that account.
+2. In the project root's `.env`, set `PLUGINS_YOUTUBE_OAUTH_INITIALIZE=VR`. Remove any legacy initialization setting from the provider fragment.
+3. Recreate the containers with `Install/start.sh --build` or `Install\win-install.bat`. Follow the device instructions in `docker logs -f LavaLink` privately. Select the same dedicated account on Google's consent screen. Keep the code, logs and refresh token private.
+4. Remove the initialization line. Set `PLUGINS_YOUTUBE_OAUTH_VR_0` in `.env` to the returned VR refresh token. Recreate the containers again to load the new environment. A restart alone keeps the previous environment.
+5. Check for the VR token load and a successful refresh in Lavalink's startup log. Confirm that `ANDROID_VR` is the first playback client. `MUSIC` appears as `WEB_REMIX` and handles searches. Wait until the bot and Lavalink node are ready. Use `/play` with a public link, then the problem link. Check for advancing playback and any subsequent skip.
 
-TV and VR use separate credentials. Legacy enabled tokens migrate to `oauth.tv`, and legacy enabled sign-in without a token initializes TV. To retain a TV account with the new fragment, add `TV` after `ANDROID_VR` and use `PLUGINS_YOUTUBE_OAUTH_TV_0`. For a remote server configure the corresponding `plugins.youtube.oauth.vr` or `tv` list on that server.
+### Optional TV fallback
+
+TV needs its own authorization. Keep the VR token, set `PLUGINS_YOUTUBE_OAUTH_INITIALIZE=TV` and repeat the device flow above for **YouTube on TV**. Remove the initialization line and save the new token as `PLUGINS_YOUTUBE_OAUTH_TV_0`. To enable TV after Android VR, use this example in `.env` and recreate the containers.
+
+```dotenv
+PLUGINS_YOUTUBE_CLIENTS=MUSIC,ANDROID_VR,TV,WEB,WEBEMBEDDED
+```
+
+This replaces the entire client list. Preserve any custom entries you need. Check for `ANDROID_VR` followed by `TVHTML5` in the startup log. `WEBEMBEDDED` appears as `WEB_EMBEDDED_PLAYER`. Keep a client capable of video lookup because TV only handles playback. Remove the client override to return to the generated list.
+
+Legacy enabled tokens migrate to `oauth.tv`, and legacy enabled sign-in without a token initializes TV. For a remote server configure the corresponding `plugins.youtube.oauth.vr` or `tv` list on that server.
 
 See [YouTube playback failures](../Guides/Troubleshooting.md#youtube-playback-failures) for client-specific errors.
 
